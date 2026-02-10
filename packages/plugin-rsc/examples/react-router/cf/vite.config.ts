@@ -17,7 +17,6 @@ export default defineConfig({
       entries: {
         client: './react-router-vite/entry.browser.tsx',
       },
-      serverHandler: false,
     }),
     cloudflare({
       configPath: './cf/wrangler.ssr.jsonc',

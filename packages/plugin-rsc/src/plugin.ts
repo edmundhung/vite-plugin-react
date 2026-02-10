@@ -695,9 +695,8 @@ export default function vitePluginRsc(
           `${options.entryName}.js`,
         )
         const entry = pathToFileURL(entryFile).href
-        const mod = await import(/* @vite-ignore */ entry)
-        const fetchHandler = getFetchHandlerExport(mod)
-        const handler = toNodeHandler(fetchHandler)
+
+        let handler: ReturnType<typeof toNodeHandler> | null = null
 
         // disable compressions since it breaks html streaming
         // https://github.com/vitejs/vite/blob/9f5c59f07aefb1756a37bcb1c0aff24d54288950/packages/vite/src/node/preview.ts#L178
@@ -708,6 +707,14 @@ export default function vitePluginRsc(
 
         return () => {
           server.middlewares.use(async (req, res, next) => {
+            // Lazy-load the handler on first request. This allows
+            // platform plugins (e.g., Cloudflare) to handle requests first.
+            if (handler === null) {
+              const mod = await import(/* @vite-ignore */ entry)
+              const fetchHandler = getFetchHandlerExport(mod)
+              handler = toNodeHandler(fetchHandler)
+            }
+
             try {
               req.url = req.originalUrl ?? req.url
               await handler(req as any, res as any)
